@@ -1,0 +1,14 @@
+#!/bin/bash
+
+# FRP客户端管理 - 更新后回调
+# 确保数据目录结构完整
+
+mkdir -p "${TRIM_PKGVAR}/frpc"
+mkdir -p "${TRIM_PKGVAR}/conf"
+mkdir -p "${TRIM_PKGVAR}/logs"
+
+if [ -n "${TRIM_USERNAME}" ]; then
+    chown -R "${TRIM_USERNAME}:${TRIM_GROUPNAME}" "${TRIM_PKGVAR}"
+fi
+
+exit 0

@@ -1,0 +1,17 @@
+#!/bin/bash
+
+# FRP客户端管理 - 卸载前初始化
+# 停止所有 frpc 进程
+
+# 停止主服务（主服务会自动停止所有 frpc 子进程）
+if [ -f "${TRIM_PKGVAR}/server.pid" ]; then
+    pid=$(head -n 1 "${TRIM_PKGVAR}/server.pid" | tr -d '[:space:]')
+    if [ -n "${pid}" ] && kill -0 "${pid}" 2>/dev/null; then
+        kill -TERM "${pid}" 2>/dev/null
+        sleep 3
+        kill -9 "${pid}" 2>/dev/null
+    fi
+    rm -f "${TRIM_PKGVAR}/server.pid"
+fi
+
+exit 0

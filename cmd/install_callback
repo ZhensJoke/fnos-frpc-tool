@@ -1,0 +1,16 @@
+#!/bin/bash
+
+# FRP客户端管理 - 安装后回调
+# 初始化数据目录结构
+
+# 创建数据目录
+mkdir -p "${TRIM_PKGVAR}/frpc"
+mkdir -p "${TRIM_PKGVAR}/conf"
+mkdir -p "${TRIM_PKGVAR}/logs"
+
+# 设置目录权限
+if [ -n "${TRIM_USERNAME}" ]; then
+    chown -R "${TRIM_USERNAME}:${TRIM_GROUPNAME}" "${TRIM_PKGVAR}"
+fi
+
+exit 0

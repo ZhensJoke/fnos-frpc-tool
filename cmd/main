@@ -1,0 +1,114 @@
+#!/bin/bash
+
+# FRP客户端管理 - 主服务控制脚本
+# 用于管理 Node.js 后端服务的启动、停止和状态检查
+
+LOG_FILE="${TRIM_PKGVAR}/server.log"
+PID_FILE="${TRIM_PKGVAR}/server.pid"
+
+# 配置 Node.js 环境
+export PATH=/var/apps/nodejs_v22/target/bin:$PATH
+
+# Socket 文件路径（CGI 通过此文件与 Node.js 通信，无需 TCP 端口）
+SOCK_PATH="${TRIM_PKGVAR}/server.sock"
+
+# 服务启动命令 (使用 Unix socket，无端口占用)
+CMD="LISTEN_MODE=socket SOCKET_PATH=${SOCK_PATH} DATA_DIR=${TRIM_PKGVAR} node ${TRIM_APPDEST}/server/server.js"
+
+start_process() {
+    if status_check; then
+        echo "服务已在运行中" > "${TRIM_TEMP_LOGFILE}"
+        return 0
+    fi
+
+    # 确保数据目录存在
+    mkdir -p "${TRIM_PKGVAR}/frpc"
+    mkdir -p "${TRIM_PKGVAR}/conf"
+    mkdir -p "${TRIM_PKGVAR}/logs"
+
+    # 检查 Node.js 是否可用
+    if ! command -v node &> /dev/null; then
+        echo "Node.js 未安装或不可用，请确保已安装 nodejs_v22 依赖" > "${TRIM_TEMP_LOGFILE}"
+        exit 1
+    fi
+
+    # 启动服务
+    bash -c "${CMD}" >> "${LOG_FILE}" 2>&1 &
+    local pid=$!
+    printf "%s" "${pid}" > "${PID_FILE}"
+
+    # 等待一小段时间检查进程是否正常启动
+    sleep 2
+    if kill -0 "${pid}" 2>/dev/null; then
+        return 0
+    else
+        echo "服务启动失败，请查看日志: ${LOG_FILE}" > "${TRIM_TEMP_LOGFILE}"
+        rm -f "${PID_FILE}"
+        exit 1
+    fi
+}
+
+stop_process() {
+    if [ -r "${PID_FILE}" ]; then
+        local pid
+        pid=$(head -n 1 "${PID_FILE}" | tr -d '[:space:]')
+
+        if [ -n "${pid}" ] && kill -0 "${pid}" 2>/dev/null; then
+            # 发送 SIGTERM 信号，优雅关闭
+            kill -TERM "${pid}" 2>/dev/null
+
+            # 等待进程退出（最多10秒）
+            local count=0
+            while kill -0 "${pid}" 2>/dev/null && [ ${count} -lt 10 ]; do
+                sleep 1
+                count=$((count + 1))
+            done
+
+            # 如果进程仍在运行，强制杀死
+            if kill -0 "${pid}" 2>/dev/null; then
+                kill -9 "${pid}" 2>/dev/null
+            fi
+        fi
+
+        rm -f "${PID_FILE}"
+    fi
+    # 清理 socket 文件
+    rm -f "${SOCK_PATH}"
+    return 0
+}
+
+status_check() {
+    if [ -f "${PID_FILE}" ]; then
+        local pid
+        pid=$(head -n 1 "${PID_FILE}" | tr -d '[:space:]')
+
+        if [ -n "${pid}" ] && kill -0 "${pid}" 2>/dev/null; then
+            return 0
+        else
+            # PID 文件存在但进程不存在，清理
+            rm -f "${PID_FILE}"
+        fi
+    fi
+    return 1
+}
+
+case $1 in
+start)
+    start_process
+    exit $?
+    ;;
+stop)
+    stop_process
+    exit $?
+    ;;
+status)
+    if status_check; then
+        exit 0
+    else
+        exit 3
+    fi
+    ;;
+*)
+    exit 1
+    ;;
+esac

@@ -1,0 +1,27 @@
+appname               = ZhensJoke.FrpcWebGUI
+version               = 1.1.5
+display_name          = frp客户端工具
+desc                  = 可视化管理FRP客户端(frpc)，支持多服务器连接、代理规则配置、进程管理和实时日志查看
+arch                  = x86_64
+platform              = all
+source                = thirdparty
+
+maintainer            = ZhensJoke
+maintainer_url        = https://blog.fyun.org
+distributor           = ZhensJoke
+distributor_url       = https://github.com/ZhensJoke
+
+os_min_version        = 0.9.0
+
+desktop_uidir         = ui
+desktop_applaunchname = ZhensJoke.FrpcWebGUI.Application
+
+checkport             = false
+
+install_dep_apps      = nodejs_v22
+install_type          =
+
+ctl_stop              = true
+disable_authorization_path = false
+
+changelog             = 1.1.5: 支持多服务器管理、代理规则可视化配置、frpc进程管理、实时日志查看、开机自启

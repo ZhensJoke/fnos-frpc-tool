@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FRP 客户端管理</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <!-- ==================== 主应用页 ==================== -->
+    <div id="page-app" class="page" style="display:none">
+        <!-- 顶部导航 -->
+        <header class="header">
+            <div class="header-left">
+                <button class="btn-icon sidebar-toggle" onclick="toggleSidebar()" title="切换侧栏">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h18M3 6h18M3 18h18"/></svg>
+                </button>
+                <h1 class="header-title">
+                    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+                    FRP内网穿透客户端管理工具
+                </h1>
+                <span class="header-links" style="font-size:13px;margin-left:8px;opacity:0.82;">
+                    服务端使用说明请查看 <a href="https://gofrp.org/zh-cn/" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline;">官网</a>
+                    &nbsp;|&nbsp;
+                    <a href="https://gofrp.org/zh-cn/docs/setup/systemd/" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline;">教程</a>
+                </span>
+            </div>
+            <div class="header-right">
+                <span id="frpc-version-badge" class="version-badge" onclick="showVersionModal()" title="frpc 版本管理">
+                    frpc: --
+                </span>
+                <a href="https://blog.fyun.org/fnos-frpc-tool.html" target="_blank" rel="noopener" class="header-feedback-link" title="问题反馈与建议">反馈</a>
+            </div>
+        </header>
+
+        <div class="main-layout">
+            <!-- 侧边栏 - 服务器列表 -->
+            <aside id="sidebar" class="sidebar">
+                <div class="sidebar-header">
+                    <h3>服务器列表</h3>
+                    <button class="btn btn-sm btn-primary" onclick="showServerModal()">
+                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
+                        添加
+                    </button>
+                </div>
+                <div id="server-list" class="server-list">
+                    <div class="empty-state">
+                        <svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><path d="M8 21h8M12 17v4"/></svg>
+                        <p>暂无服务器</p>
+                        <p class="text-muted">点击上方"添加"按钮创建</p>
+                    </div>
+                </div>
+                <div class="sidebar-footer">
+                    <a href="https://blog.fyun.org" target="_blank" rel="noopener noreferrer">ZhensJoke</a>
+                    <span id="app-version" class="sidebar-version"></span>
+                </div>
+            </aside>
+
+            <!-- 主内容区 -->
+            <main id="content" class="content">
+                <div id="content-empty" class="empty-state">
+                    <svg viewBox="0 0 24 24" width="64" height="64" fill="none" stroke="currentColor" stroke-width="1"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+                    <h3>FRP 客户端管理</h3>
+                    <p class="text-muted">从左侧选择一个服务器，或添加新服务器开始配置</p>
+                </div>
+
+                <div id="content-detail" style="display:none">
+                    <!-- 服务器信息 -->
+                    <div class="detail-header">
+                        <div class="detail-header-left">
+                            <h2 id="detail-name"></h2>
+                            <span id="detail-status" class="status-badge"></span>
+                        </div>
+                        <div class="detail-header-right">
+                            <button class="btn btn-sm" onclick="editCurrentServer()" title="编辑服务器">
+                                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                                编辑
+                            </button>
+                            <button id="btn-start" class="btn btn-sm btn-success" onclick="handleStart()">
+                                <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                                启动
+                            </button>
+                            <button id="btn-stop" class="btn btn-sm btn-danger" onclick="handleStop()" style="display:none">
+                                <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+                                停止
+                            </button>
+                            <button id="btn-restart" class="btn btn-sm" onclick="handleRestart()" style="display:none" title="重启服务">
+                                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                                重启
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 服务器信息卡片 -->
+                    <div class="info-cards">
+                        <div class="info-card">
+                            <div class="info-label">服务器地址</div>
+                            <div id="detail-addr" class="info-value">-</div>
+                        </div>
+                        <div class="info-card">
+                            <div class="info-label">端口</div>
+                            <div id="detail-port" class="info-value">-</div>
+                        </div>
+                        <div class="info-card">
+                            <div class="info-label">认证方式</div>
+                            <div id="detail-auth" class="info-value">-</div>
+                        </div>
+                        <div class="info-card">
+                            <div class="info-label">TLS</div>
+                            <div id="detail-tls" class="info-value">-</div>
+                        </div>
+                    </div>
+
+                    <!-- 代理规则 -->
+                    <div class="section">
+                        <div class="section-header">
+                            <h3>代理规则</h3>
+                            <button class="btn btn-sm btn-primary" onclick="showProxyModal()">
+                                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
+                                添加规则
+                            </button>
+                        </div>
+                        <div id="proxy-table-container">
+                            <table class="table" id="proxy-table">
+                                <thead>
+                                    <tr>
+                                        <th>名称</th>
+                                        <th>类型</th>
+                                        <th>本地地址</th>
+                                        <th>远程端口</th>
+                                        <th>操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="proxy-tbody"></tbody>
+                            </table>
+                            <div id="proxy-empty" class="empty-state-sm">
+                                <p>暂无代理规则</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 运行日志 -->
+                    <div class="section">
+                        <div class="section-header">
+                            <h3>运行日志</h3>
+                            <button class="btn btn-sm" onclick="refreshLogs()">
+                                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                                刷新
+                            </button>
+                        </div>
+                        <pre id="log-output" class="log-output">暂无日志</pre>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- ==================== 服务器编辑模态框 ==================== -->
+    <div id="modal-server" class="modal" style="display:none">
+        <div class="modal-overlay" onclick="closeServerModal()"></div>
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modal-server-title">添加服务器</h3>
+                <button class="btn-icon" onclick="closeServerModal()">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <form id="server-form" onsubmit="return handleServerSubmit(event)">
+                <div class="modal-body">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>名称 <span class="required">*</span></label>
+                            <input type="text" id="srv-name" placeholder="例如：我的VPS" required>
+                        </div>
+                    </div>
+                    <div class="form-row form-row-2">
+                        <div class="form-group">
+                            <label>服务器地址 <span class="required">*</span></label>
+                            <input type="text" id="srv-addr" placeholder="frps.example.com" required>
+                        </div>
+                        <div class="form-group">
+                            <label>端口 <span class="required">*</span></label>
+                            <input type="number" id="srv-port" placeholder="7000" value="7000" min="1" max="65535" required>
+                        </div>
+                    </div>
+                    <div class="form-row form-row-2">
+                        <div class="form-group">
+                            <label>认证方式</label>
+                            <select id="srv-auth-method">
+                                <option value="token">Token</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>认证令牌</label>
+                            <input type="text" id="srv-token" placeholder="frps 服务器的 token">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>用户标识</label>
+                            <input type="text" id="srv-user" placeholder="可选，用于标识连接">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group form-switches form-switches-row">
+                            <label class="switch-label">
+                                <span>启用 TLS</span>
+                                <input type="checkbox" id="srv-tls">
+                                <span class="switch-slider"></span>
+                            </label>
+                            <label class="switch-label">
+                                <span>自动启动</span>
+                                <input type="checkbox" id="srv-autostart">
+                                <span class="switch-slider"></span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn" onclick="closeServerModal()">取消</button>
+                    <button type="submit" class="btn btn-primary">保存</button>
+                    <button type="button" class="btn btn-success" onclick="handleServerSaveAndRestart()">保存并重启</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== 代理规则编辑模态框 ==================== -->
+    <div id="modal-proxy" class="modal" style="display:none">
+        <div class="modal-overlay" onclick="closeProxyModal()"></div>
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modal-proxy-title">添加代理规则</h3>
+                <button class="btn-icon" onclick="closeProxyModal()">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <form id="proxy-form" onsubmit="return handleProxySubmit(event)">
+                <div class="modal-body">
+                    <div class="form-row form-row-2">
+                        <div class="form-group">
+                            <label>规则名称 <span class="required">*</span></label>
+                            <input type="text" id="proxy-name" placeholder="例如：nas服务" required>
+                        </div>
+                        <div class="form-group">
+                            <label>代理类型 <span class="required">*</span></label>
+                            <select id="proxy-type" onchange="onProxyTypeChange()">
+                                <option value="tcp">TCP</option>
+                                <option value="udp">UDP</option>
+                                <option value="http">HTTP</option>
+                                <option value="https">HTTPS</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-row form-row-2">
+                        <div class="form-group">
+                            <label>本地 IP</label>
+                            <input type="text" id="proxy-local-ip" placeholder="127.0.0.1" value="127.0.0.1">
+                        </div>
+                        <div class="form-group">
+                            <label>本地端口 <span class="required">*</span></label>
+                            <input type="number" id="proxy-local-port" placeholder="5666" min="1" max="65535" required>
+                        </div>
+                    </div>
+                    <div id="proxy-tcp-udp-fields">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>远程端口 <span class="required">*</span></label>
+                                <input type="number" id="proxy-remote-port" placeholder="15666" min="1" max="65535">
+                            </div>
+                        </div>
+                    </div>
+                    <div id="proxy-http-fields" style="display:none">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>自定义域名</label>
+                                <input type="text" id="proxy-domains" placeholder="用逗号分隔多个域名">
+                                <span class="form-hint">多个域名用英文逗号分隔</span>
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>子域名</label>
+                                <input type="text" id="proxy-subdomain" placeholder="可选子域名前缀">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn" onclick="closeProxyModal()">取消</button>
+                    <button type="submit" class="btn btn-primary">保存</button>
+                    <button type="button" class="btn btn-success" onclick="handleProxySaveAndRestart()">保存并重启</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== 版本管理模态框 ==================== -->
+    <div id="modal-version" class="modal" style="display:none">
+        <div class="modal-overlay" onclick="closeVersionModal()"></div>
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>frpc 版本管理</h3>
+                <button class="btn-icon" onclick="closeVersionModal()">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="version-info">
+                    <div class="version-row">
+                        <span class="version-label">当前版本：</span>
+                        <span id="version-current" class="version-value">检测中...</span>
+                        <button class="btn btn-sm btn-danger" onclick="handleUninstallFrpc()" id="btn-uninstall-frpc" style="display:none">卸载</button>
+                        <span class="version-divider"></span>
+                        <span class="version-label">最新版本：</span>
+                        <span id="version-latest" class="version-value">检测中...</span>
+                        <button class="btn btn-sm" onclick="checkLatestVersion()" id="btn-check-latest">检查</button>
+                    </div>
+                </div>
+
+                <div class="version-section">
+                    <h4>在线安装</h4>
+                    <p class="text-muted">从 GitHub 下载并安装 frpc（官方仓库：<a href="https://github.com/fatedier/frp" target="_blank">github.com/fatedier/frp</a>）</p>
+                    <div class="form-row-inline">
+                        <input type="text" id="install-version" placeholder="输入版本号" value="0.67.0" style="flex:none;width:120px;">
+                        <button class="btn btn-primary" onclick="handleOnlineInstall()" id="btn-install" style="min-width:100px;">　在线安装</button>
+                    </div>
+                    <p class="form-hint" style="margin-top:8px">如果在线下载失败或速度过慢，请使用下方离线安装方式：手动从 <a href="https://github.com/fatedier/frp/releases" target="_blank">GitHub Releases</a> 下载对应平台的压缩包后上传。</p>
+                </div>
+
+                <div class="version-section">
+                    <h4>离线安装</h4>
+                    <p class="text-muted">手动下载 frp 压缩包（.tar.gz / .tar / .tgz / .zip）或 frpc 二进制文件 后上传</p>
+                    <div class="upload-area" id="upload-area" onclick="document.getElementById('upload-file').click()">
+                        <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                        <p>点击选择文件或拖拽到此处</p>
+                        <input type="file" id="upload-file" style="display:none" onchange="handleFileUpload(event)">
+                    </div>
+                </div>
+
+                <div id="install-progress" class="progress-area" style="display:none">
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="progress-fill"></div>
+                    </div>
+                    <p id="progress-text">安装中...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 确认对话框 ==================== -->
+    <div id="modal-confirm" class="modal" style="display:none">
+        <div class="modal-overlay"></div>
+        <div class="modal-content modal-sm">
+            <div class="modal-header">
+                <h3 id="confirm-title">确认</h3>
+            </div>
+            <div class="modal-body">
+                <p id="confirm-message"></p>
+            </div>
+            <div class="modal-footer">
+                <button class="btn" id="confirm-cancel">取消</button>
+                <button class="btn btn-danger" id="confirm-ok">确认</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast 通知 -->
+    <div id="toast-container" class="toast-container"></div>
+
+    <script src="js/app.js"></script>
+</body>
+</html>

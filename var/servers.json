@@ -1,0 +1,16 @@
+[
+  {
+    "id": "abf749e0-8c8d-4b22-805d-941eaca5e813",
+    "name": "123",
+    "serverAddr": "123",
+    "serverPort": 123,
+    "authToken": "123",
+    "authMethod": "token",
+    "tlsEnable": false,
+    "user": "123",
+    "autoStart": false,
+    "proxies": [],
+    "createdAt": "2026-02-12T11:38:56.479Z",
+    "updatedAt": "2026-02-12T11:38:56.479Z"
+  }
+]

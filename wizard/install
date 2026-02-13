@@ -1,0 +1,15 @@
+[
+    {
+        "stepTitle": "安装 FRP 客户端管理",
+        "items": [
+            {
+                "type": "tips",
+                "helpText": "FRP 客户端管理是一个 Web 可视化工具，用于配置和管理 frpc (FRP客户端) 连接。<br><br>功能特点：<br>• 支持多个 FRP 服务器连接管理<br>• 可视化代理规则配置 (TCP/UDP/HTTP/HTTPS)<br>• frpc 进程启停控制与实时日志查看<br>• 支持在线/离线安装 frpc 客户端<br>• 如有问题请访问https://fyun.org进行留言"
+            },
+            {
+                "type": "tips",
+                "helpText": "<br>"
+            }
+        ]
+    }
+]
